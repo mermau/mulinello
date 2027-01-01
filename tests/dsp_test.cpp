@@ -1,5 +1,7 @@
 // Test del motore, senza JUCE: testine, nastro, registrazione, effetti.
 #include "dsp/Engine.h"
+#include "dsp/Weave.h"
+#include "weave_ref.h"
 #include <chrono>
 #include <cstdio>
 #include <string>
@@ -306,10 +308,40 @@ static void effectTests()
     }
 }
 
+static void weaveTests()
+{
+    // stesso ingresso di tools/make_refs.js
+    std::vector<float> input (88200);
+    uint32_t s = 12345;
+    for (size_t i = 0; i < input.size(); ++i)
+    {
+        s = s * 1103515245u + 12345u;
+        const auto k = (double) (i % 11025);
+        input[i] = (float) (((double) ((s >> 16) & 0x7fff) / 32768.0 - 0.5) * (k < 6000 ? 1 - k / 6000 : 0));
+    }
+    int index = 0;
+    for (const auto& ref : weaveRefs)
+    {
+        const WeavePatch p { ref.rhythm, ref.seed, ref.amount, ref.bpm, ref.drift, ref.space, ref.cycle };
+        const auto out = weave (input, 44100, p);
+        float worst = out[0].size() == ref.length ? 0.0f : 1.0f;
+        if (out[0].size() == ref.length)
+            for (int c = 0; c < 2; ++c)
+                for (int i = 0; i < 64; ++i)
+                    worst = std::max (worst, std::abs (out[(size_t) c][(size_t) std::floor ((i + 0.37) * (double) ref.length / 64)] - ref.v[c][i]));
+        check (worst < 2.0e-4f, "Telaio " + std::string (ref.rhythm ? "rhythm" : "texture") + " #" + std::to_string (++index)
+                                + " uguale all'originale (scarto " + std::to_string (worst) + ")");
+    }
+    const auto silent = weave (std::vector<float> (88200, 0.0f), 44100, {});
+    check (finite (silent[0]) && silent[0].size() == 352800, "Telaio su silenzio: uscita finita");
+    check (weave ({}, 44100, {})[0].empty(), "Telaio senza sorgente: niente uscita");
+}
+
 int main()
 {
     looperTests();
     effectTests();
+    weaveTests();
     std::printf (allOk ? "\nTutto a posto.\n" : "\nCi sono errori.\n");
     return allOk ? 0 : 1;
 }
