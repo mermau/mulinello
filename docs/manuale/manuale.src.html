@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>MULINELLO - Manuale d'uso</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 10.5pt/1.5 "Helvetica Neue", Helvetica, Arial, sans-serif; color: #2a2a2a;
+         -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  section { width: 210mm; height: 296.5mm; padding: 18mm 18mm 16mm; page-break-after: always; position: relative; overflow: hidden; }
+  h1 { font-size: 54pt; letter-spacing: -1pt; margin: 0; line-height: 1; }
+  h2 { font-size: 22pt; margin: 0 0 5mm; border-bottom: 1.2mm solid #2a2a2a; padding-bottom: 2mm; }
+  h3 { font-size: 12.5pt; margin: 6mm 0 1.5mm; }
+  p { margin: 0 0 2.5mm; }
+  img { display: block; width: 100%; border-radius: 3mm; box-shadow: 0 1mm 4mm rgba(0,0,0,.18); margin: 0 0 6mm; }
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0; }
+  td { border-top: .3mm solid #bbb; padding: 1.8mm 2mm; vertical-align: top; }
+  td:first-child { width: 42mm; font-weight: bold; }
+  ol { margin: 0; padding-left: 6mm; } li { margin: 0 0 1.5mm; }
+  code { background: #eee; padding: .3mm 1.2mm; border-radius: 1mm; font-size: 9.5pt; }
+  .cover { background: #e7e7e7; }
+  .cover .maker { font-size: 11pt; letter-spacing: 3pt; font-weight: bold; margin: 0 0 40mm; }
+  .cover .what { font-size: 15pt; margin: 4mm 0 22mm; max-width: 140mm; }
+  .cover .dot { width: 11mm; height: 11mm; border-radius: 50%; display: inline-block; margin-right: 3mm; }
+  .page { position: absolute; bottom: 8mm; right: 18mm; font-size: 8.5pt; color: #888; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <p class="maker">COLLATERAL EFFECTS</p>
+  <h1>MULINELLO</h1>
+  <p class="what">Looper a quattro testine con un telaio che intreccia nuovi loop da due secondi di suono.
+     Manuale d'uso, versione 1.0. VST3, AU e applicazione autonoma per macOS.</p>
+  <img src="img/floop.png" alt="">
+  <span class="dot" style="background:#5f5d65"></span><span class="dot" style="background:#4f7a5c"></span><span class="dot" style="background:#4a6d94"></span><span class="dot" style="background:#93576a"></span>
+</section>
+
+<section>
+  <h2>Il primo loop</h2>
+  <ol>
+    <li>Metti MULINELLO su una traccia con un segnale, oppure apri l'applicazione e collega la scheda audio.</li>
+    <li>Scegli la <b>lunghezza</b> nel menu sotto il piatto.</li>
+    <li>Premi il <b>cerchio rosso</b>. La barra sotto i pulsanti mostra a che punto è la ripresa.</li>
+    <li>Alla fine il loop parte da solo. Premi di nuovo il cerchio rosso per sovraincidere.</li>
+  </ol>
+  <p style="margin-top:3mm">Senza un ingresso, usa <b>Import</b> (o trascina un file sulla finestra) oppure uno dei 12 campioni.</p>
+
+  <h3>Il piatto e la barra dei comandi</h3>
+  <table>
+    <tr><td>Piatto</td><td>Mostra il nastro, la lancetta e le quattro testine. Trascinalo in tondo per fare scratch.</td></tr>
+    <tr><td>Play / Stop</td><td>Avvia e ferma il loop.</td></tr>
+    <tr><td>Registra</td><td>Primo loop o sovraincisione. Premuto durante la ripresa, la annulla.</td></tr>
+    <tr><td>Import, campioni</td><td>Mettono un nuovo audio sul nastro (al massimo 60 secondi).</td></tr>
+    <tr><td>Cestino</td><td>Cancella il loop.</td></tr>
+    <tr><td>Freccia indietro</td><td>Annulla l'ultima modifica all'audio, o gli ultimi random.</td></tr>
+    <tr><td>"30"</td><td>Salva in WAV gli ultimi 30 secondi di quello che è uscito.</td></tr>
+    <tr><td>Fiocco di neve</td><td>Freeze: finché lo tieni premuto il suono resta sospeso.</td></tr>
+    <tr><td>Onde</td><td>Drift: fa ondeggiare lentamente velocità, pan, pitch e reverb.</td></tr>
+  </table>
+
+  <h3>Lunghezza in battute</h3>
+  <p>Con 1, 2, 4, 8 o 16 battute la durata segue il tempo della DAW. Se la DAW è in movimento, la ripresa
+     aspetta l'inizio della battuta successiva. La lunghezza si sceglie solo a nastro vuoto: cancella il loop per cambiarla.</p>
+  <span class="page">2</span>
+</section>
+
+<section>
+  <h2>Testine, master, scene</h2>
+  <h3>Le quattro testine</h3>
+  <table>
+    <tr><td>Freccia</td><td>Direzione: avanti, oppure avanti e indietro (ping-pong).</td></tr>
+    <tr><td>Altoparlante</td><td>Mute.</td></tr>
+    <tr><td>Speed</td><td>Da 0,125× a 3×. Cambia anche l'intonazione, come su un nastro.</td></tr>
+    <tr><td>Level, Pan</td><td>Volume e posizione stereo.</td></tr>
+    <tr><td>Pitch</td><td>Trasposizione di ±12 semitoni senza cambiare velocità.</td></tr>
+    <tr><td>Delay</td><td>Time (20–1500 ms) e Feedback. Con <b>Sync</b> il tempo diventa una figura musicale sul BPM della DAW.</td></tr>
+  </table>
+  <h3>Master</h3>
+  <table>
+    <tr><td>Level</td><td>Volume del looper.</td></tr>
+    <tr><td>Reverb, Shimmer</td><td>Riverbero lungo; riverbero con l'ottava sopra.</td></tr>
+    <tr><td>Glitch</td><td>Frammenti che si ripetono, sempre di più alzando il cursore.</td></tr>
+    <tr><td>Filter</td><td>Al centro è spento. A sinistra passa-basso, a destra passa-alto.</td></tr>
+    <tr><td>Reverse</td><td>Rovescia il nastro per tutte le testine.</td></tr>
+    <tr><td>Freccia circolare</td><td>Riporta tutte le impostazioni di fabbrica, scene comprese.</td></tr>
+  </table>
+  <h3>Scene A e B, random</h3>
+  <p>Una <b>pressione lunga</b> su A o B salva le impostazioni di quel momento, un <b>tocco</b> le richiama.
+     Il cursore tra le due sfuma i valori continui; gli interruttori scattano a metà corsa. La scena B di fabbrica
+     è già diversa dalla A: muovi il cursore per sentirla.</p>
+  <p>Le <b>carte</b> rimescolano testine, reverb, glitch e shimmer. La freccia indietro torna alla combinazione precedente.</p>
+  <p>Doppio clic su un cursore: valore di fabbrica. Cmd + trascinamento: regolazione fine.</p>
+  <span class="page">3</span>
+</section>
+
+<section>
+  <h2>Telaio</h2>
+  <img src="img/telaio.png" alt="">
+  <p>Il Telaio prende <b>due secondi</b> di suono e ne ricava un loop a tre voci che cambia a ogni giro.</p>
+  <table>
+    <tr><td>Manopola</td><td>Girala per un nuovo intreccio (un clic fa lo stesso). Tutta a sinistra cancella la sorgente; uscendo dallo zero registra 2 secondi dall'ingresso.</td></tr>
+    <tr><td>Dado, freccia</td><td>Nuovo intreccio; cancella la sorgente.</td></tr>
+    <tr><td>Texture / Rhythm</td><td>Texture: 8 secondi di grani allungati e sovrapposti. Rhythm: 4 battute di colpi tagliati con un po' di swing.</td></tr>
+    <tr><td>Tempo</td><td>Solo in Rhythm. Comanda la DAW quando è in movimento, altrimenti il clock MIDI se arriva, altrimenti il cursore (60–180 BPM).</td></tr>
+    <tr><td>Drift, Space, Level</td><td>Quanto si muove l'intreccio, quanto spazio ha, quanto è forte.</td></tr>
+    <tr><td>Sorgente</td><td>Registrazione, file, quattro suoni dimostrativi, i 12 campioni o il loop di F:Loop. Con un file più lungo di 2 secondi il cursore sotto la forma d'onda sceglie il tratto.</td></tr>
+    <tr><td>Cuffie</td><td>Riascolta la sorgente com'è.</td></tr>
+    <tr><td>Freccia in giù</td><td>Salva un giro in WAV.</td></tr>
+    <tr><td>Send to F:Loop</td><td>Copia un giro sul nastro, per le quattro testine.</td></tr>
+  </table>
+  <p>Aprendo il Telaio si ferma F:Loop, e viceversa.</p>
+  <span class="page">4</span>
+</section>
+
+<section>
+  <h2>MIDI, opzioni, installazione</h2>
+  <h3>MIDI Learn</h3>
+  <p>Clic destro su un comando, <b>MIDI Learn</b>, poi muovi un controllo. Esc annulla; <i>Togli il CC</i> cancella
+     l'assegnazione. I pulsanti (Play, Registra, Annulla, Cestino, carte, A, B, dado) scattano alla pressione.
+     Il freeze resta acceso finché tieni premuto.</p>
+  <table>
+    <tr><td>CC 74, 71, 76, 77</td><td>Livello delle testine I, II, III, IV.</td></tr>
+    <tr><td>CC 93, 18, 19, 16</td><td>Reverb, shimmer, filtro, drift.</td></tr>
+    <tr><td>CC 64 (pedale)</td><td>Freeze.</td></tr>
+  </table>
+  <h3>Opzioni (ingranaggio in alto a destra)</h3>
+  <table>
+    <tr><td>Thru</td><td>Manda in uscita anche l'ingresso. Acceso nel plugin, spento nell'applicazione: accendilo con le cuffie, con le casse può fischiare.</td></tr>
+    <tr><td>Segui la DAW</td><td>Play e Stop della DAW avviano e fermano il loop.</td></tr>
+    <tr><td>Ingresso MIDI</td><td><i>Dalla DAW</i> oppure una porta scelta. Ableton Live non passa i CC agli effetti VST3: scegli la porta del controller.</td></tr>
+  </table>
+  <h3>Installazione su macOS</h3>
+  <ol>
+    <li>Estrai lo zip della release.</li>
+    <li>Nel Terminale: <code>xattr -dr com.apple.quarantine ~/Downloads/MULINELLO</code></li>
+    <li>Doppio clic su <b>Installa MULINELLO.command</b>.</li>
+    <li>Riavvia la DAW. Al primo avvio dell'applicazione consenti l'uso del microfono.</li>
+  </ol>
+  <h3>Nel progetto</h3>
+  <p>Loop, sorgente del Telaio, scene, impostazioni e mappature MIDI si salvano col progetto della DAW; l'audio è
+     compresso senza perdita.</p>
+  <span class="page">5</span>
+</section>
+
+</body>
+</html>
