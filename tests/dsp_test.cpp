@@ -107,8 +107,9 @@ static void looperTests()
         auto p = solo(); p.heads[0].speed = 0.5f;
         Rig rig (p, tape);
         rig.run (3 * n);
-        check (maxDiff (rig.l, 1000, 2 * n, [&] (size_t i) { const auto a = (i / 2) % n, b = (a + 1) % n; return i % 2 ? 0.5f * (tape->l[a] + tape->l[b]) : tape->l[a]; }) < 1.0e-4f,
-               "speed 0,5: passo dimezzato con interpolazione");
+        // un campione su due cade esattamente sul nastro (la qualità di quelli in mezzo: tapeTests)
+        check (maxDiff (rig.l, 1000, 2 * n, [&] (size_t i) { return i % 2 ? rig.l[i] : tape->l[(i / 2) % n]; }) < 1.0e-4f,
+               "speed 0,5: passo dimezzato");
     }
     {
         auto mono = noiseTape (n, true);
@@ -204,22 +205,6 @@ static void effectTests()
         check (std::abs (out[1000 + 4800] - 1.0f) < 0.01f && std::abs (out[1000 + 9600] - 0.5f) < 0.01f, "delay: ritorno dopo il tempo, poi per il feedback");
     }
     {
-        PitchShifter ps;
-        ps.prepare (sr);
-        ps.setSemitones (12);
-        int crossings = 0;
-        float prev = 0;
-        for (int i = 0; i < 96000; ++i)
-        {
-            const float x = (float) std::sin (2 * pi * 220.0 * i / sr);
-            Stereo a { x, x }, b { x, x };
-            ps.process (a, b);
-            if (i >= 48000 && prev <= 0 && a.l > 0) ++crossings;
-            prev = a.l;
-        }
-        check (std::abs (crossings - 440) < 20, "pitch +12: un'ottava sopra (" + std::to_string (crossings) + " Hz)");
-    }
-    {
         std::vector<float> h (700);
         for (size_t i = 0; i < h.size(); ++i) h[i] = (float) std::sin (0.37 * (double) i) * (1.0f - (float) i / 700.0f) * 0.1f;
         Convolver c;
@@ -300,10 +285,12 @@ static void effectTests()
             for (size_t i = 0; i < 48; ++i) tape->l[at + i] = 0.5f * (1.0f - (float) i / 48.0f);
         tape->r = tape->l;
         int doubled = 0;
-        for (float drift : { 30.0f, 100.0f })
+        const std::pair<float, float> settings[] { { 30.0f, 0.0f }, { 100.0f, 0.0f }, { 0.0f, 7.0f }, { 0.0f, -5.0f }, { 0.0f, 1.0f } };
+        for (auto [drift, pitch] : settings)
         {
             auto p = solo();
             p.drift = drift;
+            p.heads[0].pitch = pitch;
             Rig rig (p, tape);
             rig.run (60 * 48000);
             size_t last = 0;
@@ -330,6 +317,78 @@ static void effectTests()
         std::printf ("  tutto acceso: %.1f%% di un core, picco %.2f\n", secs * 10.0, peak);
         check (finite (rig.l) && finite (rig.r) && peak > 0.05f && peak <= 0.9801f, "tutto acceso: suono finito e limitato");
         check (rig.e.copyMemory().size() > (size_t) (9 * sr), "memoria: conserva l'uscita suonata");
+    }
+}
+
+// quanto di un suono NON è la sinusoide attesa (dB rispetto a un tono a piena ampiezza di prova)
+static double residualDb (const std::vector<float>& out, size_t from, size_t n, double hz, double reference)
+{
+    double ss = 0, cc = 0, sc = 0, ys = 0, yc = 0;
+    for (size_t i = 0; i < n; ++i)
+    {
+        const double w = 2.0 * pi * hz * (double) i / sr, a = std::sin (w), b = std::cos (w), y = out[from + i];
+        ss += a * a; cc += b * b; sc += a * b; ys += y * a; yc += y * b;
+    }
+    const double det = ss * cc - sc * sc;
+    const double ka = (ys * cc - yc * sc) / det, kb = (yc * ss - ys * sc) / det;
+    double e = 0;
+    for (size_t i = 0; i < n; ++i)
+    {
+        const double w = 2.0 * pi * hz * (double) i / sr;
+        const double d = out[from + i] - (hz > 0 ? ka * std::sin (w) + kb * std::cos (w) : 0.0);
+        e += d * d;
+    }
+    return 10.0 * std::log10 (e / (double) n / (reference * reference * 0.5) + 1e-20);
+}
+
+static std::shared_ptr<Tape> sineTape (double hz)
+{
+    auto t = noiseTape (48000, true);
+    for (size_t i = 0; i < t->l.size(); ++i) t->l[i] = t->r[i] = (float) (0.5 * std::sin (2.0 * pi * hz * (double) i / sr));
+    return t;
+}
+
+// il nastro: niente frequenze inventate, e la velocità cambia con l'inerzia di un motore
+static void tapeTests()
+{
+    const double reference = 0.5 * std::sqrt (0.5);     // sinusoide 0,5 con pan al centro
+    {
+        auto p = solo(); p.heads[0].speed = 0.375f;
+        Rig rig (p, sineTape (6000.0));
+        rig.run (48000);
+        const double db = residualDb (rig.l, 2400, 36000, 2250.0, reference);
+        check (db < -60.0, "nastro lento: nessuna frequenza finta (" + std::to_string ((int) db) + " dB)");
+    }
+    {
+        auto p = solo(); p.heads[0].speed = 2.0f;
+        Rig rig (p, sineTape (15000.0));
+        rig.run (48000);
+        const double db = residualDb (rig.l, 2400, 36000, 0.0, reference);
+        check (db < -50.0, "nastro veloce: gli ultrasuoni non tornano indietro (" + std::to_string ((int) db) + " dB)");
+    }
+    {
+        auto p = solo(); p.heads[0].pitch = 12.0f;
+        Rig rig (p, sineTape (1000.0));
+        rig.run (48000);
+        const double db = residualDb (rig.l, 2400, 36000, 2000.0, reference);
+        check (db < -60.0, "pitch +12: nastro al doppio, un'ottava sopra e pulita (" + std::to_string ((int) db) + " dB)");
+    }
+    {
+        auto p = solo();
+        Rig rig (p, sineTape (1000.0));
+        rig.run (24000);
+        p.heads[0].speed = 2.0f;
+        rig.e.setParams (p);
+        rig.run (48000);
+        auto hz = [&] (size_t from)
+        {
+            int crossings = 0;
+            for (size_t i = from + 1; i < from + 960; ++i) crossings += rig.l[i - 1] < 0 && rig.l[i] >= 0;
+            return crossings * 50;
+        };
+        const int early = hz (24000 + 100), late = hz (24000 + 24000);
+        check (early > 1000 && early < 1700 && std::abs (late - 2000) <= 50,
+               "cambio di velocità con inerzia (" + std::to_string (early) + " → " + std::to_string (late) + " Hz)");
     }
 }
 
@@ -366,6 +425,7 @@ int main()
 {
     looperTests();
     effectTests();
+    tapeTests();
     weaveTests();
     std::printf (allOk ? "\nTutto a posto.\n" : "\nCi sono errori.\n");
     return allOk ? 0 : 1;

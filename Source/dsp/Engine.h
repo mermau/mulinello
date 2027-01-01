@@ -1,6 +1,7 @@
 #pragma once
 #include "Common.h"
 #include "Tape.h"
+#include "TapeReader.h"
 #include "Effects.h"
 #include "Convolver.h"
 #include <atomic>
@@ -21,7 +22,6 @@ public:
         sr = rate;
         for (auto& h : heads)
         {
-            h.pitch.prepare (sr);
             h.delay.prepare (sr);
             h.gain.prepare (sr, 0.012);
             h.pan.prepare (sr, 0.015);
@@ -35,6 +35,7 @@ public:
         level.prepare (sr, 0.015);
         bus.prepare (sr, 0.004);
         envStep = (float) (1.0 / (0.012 * sr));
+        inertia = 1.0 - std::exp (-1.0 / (sr * 0.06));
         seek = 1.0 - std::exp (-1.0 / (sr * 0.009));
         scratchFade = (float) (1.0 - std::exp (-1.0 / (sr * 0.004)));
 
@@ -53,7 +54,8 @@ public:
         for (auto& h : heads)
         {
             h.cur = {}; h.old = {};
-            h.pitch.reset(); h.delay.reset();
+            h.delay.reset();
+            h.snapRate = true;
         }
         reverb.reset(); shimmer.reset(); filter.reset(); freeze.reset(); glitch.reset(); output.reset();
         level.snap (params.level);
@@ -116,8 +118,9 @@ public:
                 phase = startingPhase (h, resume.position[(size_t) i] * tape->rate,
                                        scratchBackwards (i));
             else
-                phase = wrap (elapsedSeconds * tape->rate * p.speed, p.pingPong ? 2.0 * n : n);
+                phase = wrap (elapsedSeconds * tape->rate * rateOf (p), p.pingPong ? 2.0 * n : n);
             restart (h, phase, phase);
+            h.snapRate = true;                  // chi parte è già a regime
         }
         needle = resume.valid ? resume.needle : elapsedSeconds;
         resume.valid = false;
@@ -385,10 +388,10 @@ private:
     {
         Voice cur, old;
         bool pingPong = false;
-        PitchShifter pitch;
         HeadDelay delay;
         Smooth gain, pan;
-        float speed = 1.0f;
+        double speed = 1.0, rate = 1.0;     // voluta (velocità, Pitch, Drift) e attuale
+        bool snapRate = true;
     };
 
     struct Resume
@@ -456,15 +459,14 @@ private:
         return v.reverse ? s[n - 1 - i] : s[i];
     }
 
-    static Stereo read (const Voice& v, double phase)
+    // Il Pitch di una testina è la velocità del suo nastro, in semitoni: come il vari-speed
+    static double rateOf (const HeadParams& p) { return (double) p.speed * std::pow (2.0, (double) p.pitch / 12.0); }
+
+    Stereo read (const Voice& v, double phase, double step) const
     {
         const auto& t = *v.tape;
-        const size_t period = v.pingPong ? 2 * t.size() : t.size();
-        const size_t a = std::min (period - 1, (size_t) phase);
-        const size_t b = a + 1 == period ? 0 : a + 1;
-        const float f = (float) (phase - (double) a);
-        const float l0 = readAt (t.l, v, a), r0 = readAt (t.r, v, a);
-        return { l0 + (readAt (t.l, v, b) - l0) * f, r0 + (readAt (t.r, v, b) - r0) * f };
+        const long period = (long) (v.pingPong ? 2 * t.size() : t.size());
+        return reader.read (phase, step, period, [&] (long i) { return Stereo { readAt (t.l, v, (size_t) i), readAt (t.r, v, (size_t) i) }; });
     }
 
     // pan come lo StereoPannerNode (potenza costante; legge diversa per sorgenti mono e stereo)
@@ -498,13 +500,18 @@ private:
         Stereo a, b;
         bool mono = false;
 
+        // la velocità raggiunge quella voluta con l'inerzia di un motore
+        if (h.snapRate || std::abs (h.speed - h.rate) < 1.0e-6) { h.rate = h.speed; h.snapRate = false; }
+        else h.rate += (h.speed - h.rate) * inertia;
+
+        const bool shimmering = params.shimmer > 0.0f;
         auto add = [&] (Voice& v)
         {
-            const auto s = read (v, v.phase), o = read (v, v.octPhase);
-            a += s * v.env;
-            b += o * v.env;
+            const double step = h.rate * spinRate * v.tape->rate / sr;
+            a += read (v, v.phase, step) * v.env;
+            if (shimmering) b += read (v, v.octPhase, 2.0 * step) * v.env;
             mono = v.tape->mono;
-            advance (v, h.speed * spinRate * v.tape->rate / sr);
+            advance (v, step);
         };
 
         if (h.old.tape)
@@ -526,7 +533,6 @@ private:
         Stereo pb { b.l * law.ll + b.r * law.rl, b.l * law.lr + b.r * law.rr };
         if (mono) { pa.r = a.l * law.rr; pb.r = b.l * law.rr; }
 
-        h.pitch.process (pa, pb);
         Stereo out = pa;
         const Stereo echo = h.delay.process (pa);
         out += echo * 0.4f;
@@ -547,11 +553,9 @@ private:
             const double phase = i * 1.85;
             const double slow = std::sin (t * (0.31 + i * 0.037) + phase);
             const double wide = std::sin (t * (0.49 - i * 0.043) + phase + 1.2);
-            h.speed = d > 0 ? (float) clampT (p.speed * (1.0 + 0.037 * slow * d), 0.125, 3.0) : p.speed;
+            const double wobbled = d > 0 ? clampT (p.speed * (1.0 + 0.037 * slow * d), 0.125, 3.0) : (double) p.speed;
+            h.speed = wobbled * std::pow (2.0, (double) p.pitch / 12.0);
             h.pan.target = d > 0 ? (float) clampT (p.pan + 0.42 * wide * d, -1.0, 1.0) : p.pan;
-            // il Drift non tocca l'intonazione a grani (a tratti raddoppiava i colpi): a farla
-            // ondeggiare basta la velocità, come su un nastro
-            h.pitch.setSemitones (p.pitch);
             h.gain.target = headGain (i);
             const bool echo = p.delayOn && ! p.muted && p.volume > 0 && playing.load() && ! scratching;
             h.delay.set (echo, p.delayTimeMs / 1000.0, p.delayFeedback);
@@ -597,13 +601,9 @@ private:
             scratchGain = scratchReleaseGain * (float) scratchRelease / (float) scratchReleaseTotal;
             --scratchRelease;
         }
-        const double n = (double) tape->size();
-        const double x = wrap (scratchPos, n);
-        const size_t a = std::min (tape->size() - 1, (size_t) x);
-        const size_t b = a + 1 == tape->size() ? 0 : a + 1;
-        const float f = (float) (x - (double) a);
-        const Stereo out { (tape->l[a] + (tape->l[b] - tape->l[a]) * f) * scratchGain,
-                           (tape->r[a] + (tape->r[b] - tape->r[a]) * f) * scratchGain };
+        const auto& t = *tape;
+        const Stereo out = reader.read (wrap (scratchPos, (double) t.size()), step, (long) t.size(),
+                                        [&] (long i) { return Stereo { t.l[(size_t) i], t.r[(size_t) i] }; }) * scratchGain;
         scratchPos += step;
         return out;
     }
@@ -689,6 +689,8 @@ private:
     Params params = defaultParams();
     TapePtr tape;
     std::array<Head, numHeads> heads;
+    TapeReader reader;
+    double inertia = 0.0003;
     std::atomic<bool> playing { false };
 
     Reverb reverb, shimmer;

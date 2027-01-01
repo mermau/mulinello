@@ -126,3 +126,14 @@ Portare F:Loop nella DAW e sul telefono, fedele nel suono, con quello che a un p
 ## Lasciato a chi costruisce
 
 Struttura delle classi, disegno dei componenti grafici, interpolazione, formato interno dello stato, soglie dei test.
+
+## Revisione 1.0.2: fedeltà al nastro
+
+Richiesta dopo le prove su Mac: nessun artefatto, suono il più possibile vicino a nastri veri.
+Dove questa sezione contraddice quanto sopra, vale questa.
+
+- Pitch di una testina: velocità × 2^(semitoni/12), non più intonazione a grani (raddoppiava i colpi).
+- Lettura del nastro a banda limitata (sinc finestrata), anche nello scratch e nello shimmer.
+- La velocità raggiunge il valore voluto con una costante di tempo di 60 ms; a play parte già a regime.
+- Drift: varia velocità, pan e reverb.
+
