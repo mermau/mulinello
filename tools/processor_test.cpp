@@ -1,5 +1,6 @@
 // Test del processore come lo userebbe una DAW: registrazione, sovraincisione, annulla,
 // scene, MIDI Learn, stato salvato e ricaricato, bus mono, blocchi di ogni misura, Telaio.
+#include "../Source/ui/Theme.h"
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "../Source/PluginProcessor.h"
 #include <cmath>
@@ -428,9 +429,19 @@ static void telaioTests()
     check (b.p->telaio().getSourceName() == "Input" && b.p->telaio().getSeed() == h.p->telaio().getSeed(), "stato: sorgente e seme di Telaio");
 }
 
+void interfaceTests()
+{
+    // il fumetto col valore (Drift) deve leggersi: testo e fondo ben distinti
+    ui::Look look;
+    const auto back = look.findColour (juce::BubbleComponent::backgroundColourId);
+    const auto text = look.findColour (juce::TooltipWindow::textColourId);
+    check (std::abs (back.getPerceivedBrightness() - text.getPerceivedBrightness()) > 0.5f, "il valore del Drift si legge nel fumetto");
+}
+
 int main()
 {
     juce::ScopedJuceInitialiser_GUI gui;
+    interfaceTests();
     transportTests();
     sampleAndFileTests();
     scenesAndRandomTests();

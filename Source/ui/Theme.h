@@ -144,6 +144,8 @@ public:
         setColour (juce::TooltipWindow::backgroundColourId, colour::panel);
         setColour (juce::TooltipWindow::textColourId, colour::ink);
         setColour (juce::TooltipWindow::outlineColourId, colour::faint);
+        setColour (juce::BubbleComponent::backgroundColourId, colour::panel);   // fumetto del valore
+        setColour (juce::BubbleComponent::outlineColourId, colour::line);
         setColour (juce::AlertWindow::backgroundColourId, colour::panel);
         setColour (juce::AlertWindow::textColourId, colour::ink);
     }

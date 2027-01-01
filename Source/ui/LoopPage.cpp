@@ -72,9 +72,9 @@ void Platter::paint (juce::Graphics& g)
     // i tre fori girano col nastro
     const float turn = needle >= 0 ? needle * twoPi : 0.0f;
     g.setColour (colour::ink);
-    g.fillEllipse (circle (6.0f));
+    g.fillEllipse (circle (4.5f));
     for (float k : { 0.0f, 0.5f })
-        g.fillEllipse (juce::Rectangle<float> (10, 10).withCentre (c.getPointOnCircumference (hub * 0.36f, turn - 0.79f + k * twoPi)));
+        g.fillEllipse (juce::Rectangle<float> (6, 6).withCentre (c.getPointOnCircumference (10.0f, turn - 0.79f + k * twoPi)));
 
     if (needle >= 0)
     {
@@ -269,7 +269,7 @@ LoopPage::LoopPage (MulinelloProcessor& p)
 
     drift.setSliderStyle (juce::Slider::RotaryVerticalDrag);
     drift.setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
-    drift.setPopupDisplayEnabled (true, false, nullptr);
+    drift.setPopupDisplayEnabled (true, false, this);      // dentro la finestra, anche nelle DAW
     drift.setTooltip ("Drift");
     drift.getProperties().set ("learn", PID::drift);
     driftAttachment = std::make_unique<juce::SliderParameterAttachment> (*p.apvts.getParameter (PID::drift), drift);
