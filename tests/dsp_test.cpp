@@ -4,6 +4,7 @@
 #include "weave_ref.h"
 #include <chrono>
 #include <cstdio>
+#include <functional>
 #include <string>
 
 using namespace mul;

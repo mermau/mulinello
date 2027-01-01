@@ -188,6 +188,8 @@ public:
     void cancelCapture() { if (captureState.load() != ready) captureState.store (idle); }
     int getCaptureState() const { return captureState.load(); }                       // altro thread
     float captureProgress() const { return progress.load(); }                         // altro thread
+    // quanto tempo è passato dall'ultimo campione registrato
+    double secondsSinceCapture() const { return (double) (clockSamples - capturedAt) / sr; }
 
     struct Capture
     {
@@ -304,6 +306,7 @@ public:
             controlCounter = (controlCounter + 1) % controlBlock;
 
             capture (in);
+            ++clockSamples;
 
             Stereo dry, octave;
             const double spinRate = spinFactor();
@@ -623,7 +626,11 @@ private:
 
         capL[capPos] = in.l;
         capR[capPos] = capMono ? in.l : in.r;
-        if (++capPos >= capLength) captureState.store (ready, std::memory_order_release);
+        if (++capPos >= capLength)
+        {
+            capturedAt = clockSamples + 1;
+            captureState.store (ready, std::memory_order_release);
+        }
     }
 
     void remember (Stereo x)
@@ -703,6 +710,7 @@ private:
     std::vector<float> capL, capR, memL, memR;
     size_t capLength = 1, capPos = 0, capDelay = 0;
     double capOffset = 0;
+    unsigned long long clockSamples = 0, capturedAt = 0;
     bool capMono = false;
     std::atomic<int> captureState { idle };
     std::atomic<float> progress { 0.0f };
