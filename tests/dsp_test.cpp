@@ -293,6 +293,30 @@ static void effectTests()
         check (a.l == b.l && a.l != c.l && finite (c.l), "drift: fermo a zero, muove le testine quando si alza");
     }
     {
+        // un colpo netto al secondo: col Drift alzato deve uscire sempre una volta sola
+        auto tape = noiseTape (4 * 48000, true);
+        std::fill (tape->l.begin(), tape->l.end(), 0.0f);
+        for (size_t at = 1000; at < tape->l.size(); at += 48000)
+            for (size_t i = 0; i < 48; ++i) tape->l[at + i] = 0.5f * (1.0f - (float) i / 48.0f);
+        tape->r = tape->l;
+        int doubled = 0;
+        for (float drift : { 30.0f, 100.0f })
+        {
+            auto p = solo();
+            p.drift = drift;
+            Rig rig (p, tape);
+            rig.run (60 * 48000);
+            size_t last = 0;
+            for (size_t i = 0; i < rig.l.size(); ++i)
+                if (std::abs (rig.l[i]) + std::abs (rig.r[i]) > 0.08f)
+                {
+                    if (last != 0 && i - last > 960 && i - last < 9600) ++doubled;   // due attacchi fra 20 e 200 ms
+                    last = i;
+                }
+        }
+        check (doubled == 0, "drift: nessun colpo doppio (" + std::to_string (doubled) + ")");
+    }
+    {
         auto p = defaultParams();
         p.reverb = 0.7f; p.shimmer = 0.6f; p.glitch = 0.4f; p.filter = 30; p.drift = 60;
         for (auto& h : p.heads) { h.delayOn = true; h.pitch = 5; }

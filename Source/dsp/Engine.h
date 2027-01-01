@@ -549,8 +549,9 @@ private:
             const double wide = std::sin (t * (0.49 - i * 0.043) + phase + 1.2);
             h.speed = d > 0 ? (float) clampT (p.speed * (1.0 + 0.037 * slow * d), 0.125, 3.0) : p.speed;
             h.pan.target = d > 0 ? (float) clampT (p.pan + 0.42 * wide * d, -1.0, 1.0) : p.pan;
-            const float pitch = d > 0 ? (float) clampT (p.pitch + 0.21 * d * std::sin (t * 0.61 + phase + 0.64), -12.0, 12.0) : p.pitch;
-            h.pitch.setSemitones (pitch);
+            // il Drift non tocca l'intonazione a grani (a tratti raddoppiava i colpi): a farla
+            // ondeggiare basta la velocità, come su un nastro
+            h.pitch.setSemitones (p.pitch);
             h.gain.target = headGain (i);
             const bool echo = p.delayOn && ! p.muted && p.volume > 0 && playing.load() && ! scratching;
             h.delay.set (echo, p.delayTimeMs / 1000.0, p.delayFeedback);

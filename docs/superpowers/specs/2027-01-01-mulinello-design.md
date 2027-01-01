@@ -71,7 +71,7 @@ Portare F:Loop nella DAW e sul telefono, fedele nel suono, con quello che a un p
 **Gesti.**
 - Scratch trascinando il piatto. A mano ferma il nastro avanza a 0,22×; al rilascio torna in velocità in 0,5 s. Volume 0,8 × min(1, movimento), inseguimento 9 ms.
 - Freeze tenuto premuto: storia di 0,42 s, grani di 124 ms ogni 62 ms, posizioni con la sezione aurea, attacco 36 ms, rilascio 180 ms.
-- Drift 0 a 100: per la testina i (da 0), con d = drift/100: velocità ×(1 + 0,037·d·sin(t(0,31 + 0,037i) + 1,85i)); pan + 0,42·d·sin(t(0,49 − 0,043i) + 1,85i + 1,2); pitch + 0,21·d·sin(0,61t + 1,85i + 0,64); reverb + 0,16·d·sin(0,28t + 0,85).
+- Drift 0 a 100: per la testina i (da 0), con d = drift/100: velocità ×(1 + 0,037·d·sin(t(0,31 + 0,037i) + 1,85i)); pan + 0,42·d·sin(t(0,49 − 0,043i) + 1,85i + 1,2); (l'originale aggiunge anche pitch + 0,21·d·sin(0,61t + 1,85i + 0,64): tolto nella 1.0.2, a tratti raddoppiava i colpi); reverb + 0,16·d·sin(0,28t + 0,85).
 - Scene A e B: tenere premuto salva, toccare richiama, il cursore sfuma (i valori continui si interpolano, gli interruttori scattano a metà). La B iniziale: reverb 0,55, shimmer 0,33, glitch 0,09, filtro −18, drift 34; velocità 0,5/0,4/0,625/1; pan −0,6/0,58/−0,25/0,26; pitch 0/−12/+7/0; ping-pong sulle testine 2 e 4.
 - Random: sceglie per ogni testina tra speed {.35 .4 .5 .625 .75 .875 1}, level {.36 .44 .53 .63 .72 .79}, pan {±.82 ±.6 ±.38 ±.16}, pitch {−12 −7 −5 −2 0 2 5 7 12}, direzioni; reverb {.15 .28 .42 .55 .7 .84}, glitch {0 .11 .2 .29 .41 .54}, shimmer {0 .13 .25 .38 .52 .65}. Annullabile (fino a 12 passi).
 - "30": salva in WAV stereo gli ultimi 30 s dell'uscita.
